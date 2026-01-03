@@ -12,3 +12,137 @@ generator client {
 datasource db {
   provider = "postgresql"
 }
+
+// model User {
+//   id        String   @id @default(uuid())
+//   name      String   @db.VarChar(100)
+//   email     String   @unique @db.VarChar(255)
+//   password  String   @db.VarChar(255)
+//   role      userRole @default(USER)
+//   posts     Post[]
+//   createdAt DateTime @default(now())
+//   updatedAt DateTime @updatedAt
+//   comments   comment[]
+// }
+
+model Post {
+  id         String     @id @default(uuid())
+  title      String     @db.VarChar(255)
+  content    String     @db.Text
+  thumbnail  String?
+  isFeatured Boolean    @default(false)
+  status     postStatus @default(DRAFT)
+  tags       String[]
+  views      Int        @default(0)
+  authorId   String
+  // author     User       @relation(fields: [authorId], references: [id])
+  createdAt  DateTime   @default(now())
+  updatedAt  DateTime   @updatedAt
+  comments   comment[]
+
+  // Map to "posts" table in the database
+  @@index([authorId])
+  @@map("posts")
+}
+
+model comment {
+  id        String        @id @default(uuid())
+  content   String        @db.Text
+  authorId  String // author    User          @relation(fields: [authorId], references: [id])
+  postId    String
+  post      Post          @relation(fields: [postId], references: [id])
+  parentId  String?
+  parent    comment?      @relation("CommentReplies", fields: [parentId], references: [id])
+  replies   comment[]     @relation("CommentReplies")
+  status    commentStatus @default(APPROVED)
+  createdAt DateTime      @default(now())
+  updatedAt DateTime      @updatedAt
+
+  // Map to "comments" table in the database
+  @@index([authorId])
+  @@index([postId])
+  @@map("comments")
+}
+
+enum userRole {
+  ADMIN
+  USER
+}
+
+enum postStatus {
+  DRAFT
+  PUBLISHED
+  ARCHIVED
+}
+
+enum commentStatus {
+  APPROVED
+  REJECTED
+}
+
+model User {
+  id            String    @id
+  name          String
+  email         String
+  emailVerified Boolean   @default(false)
+  image         String?
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+  sessions      Session[]
+  accounts      Account[]
+
+  role   String? @default("USER")
+  phone  String?
+  status String? @default("ACTIVE")
+
+  @@unique([email])
+  @@map("user")
+}
+
+model Session {
+  id        String   @id
+  expiresAt DateTime
+  token     String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  ipAddress String?
+  userAgent String?
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([token])
+  @@index([userId])
+  @@map("session")
+}
+
+model Account {
+  id                    String    @id
+  accountId             String
+  providerId            String
+  userId                String
+  user                  User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  accessToken           String?
+  refreshToken          String?
+  idToken               String?
+  accessTokenExpiresAt  DateTime?
+  refreshTokenExpiresAt DateTime?
+  scope                 String?
+  password              String?
+  createdAt             DateTime  @default(now())
+  updatedAt             DateTime  @updatedAt
+
+  @@index([userId])
+  @@map("account")
+}
+
+model Verification {
+  id         String   @id
+  identifier String
+  value      String
+  expiresAt  DateTime
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  @@index([identifier])
+  @@map("verification")
+}
