@@ -3,7 +3,7 @@ import cors from "cors";
 import "dotenv/config";
 import express from "express";
 import { auth } from "./lib/auth";
-import { postRouter } from "./module/post.route";
+import { postRouter } from "./module/post/post.route";
 
 const app = express();
 // midleware
