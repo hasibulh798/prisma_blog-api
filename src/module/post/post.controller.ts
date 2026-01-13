@@ -1,4 +1,4 @@
-import { Request, Response } from "express";
+import { NextFunction, Request, Response } from "express";
 import { postStatus } from "../../../generated/prisma/enums";
 import { paginationHelper } from "../../utilities/pagination";
 import { postService } from "./post.service";
@@ -96,8 +96,104 @@ const getPostById = async (req: Request, res: Response) => {
     });
   }
 };
+
+// get my posts
+const getMyPosts = async (req: Request, res: Response) => {
+  try {
+    const user = req.user;
+    if (!user) {
+      throw new Error("Your are not auhtorized!");
+    }
+    console.log(user);
+    const result = await postService.getMyPosts(user.id as string);
+    res.status(200).send({
+      message: true,
+      data: result,
+    });
+  } catch (err: Error | any) {
+    res.status(500).send({
+      success: false,
+      message: "Failed to fetche your posts",
+      error: err.message,
+    });
+  }
+};
+//Update post
+const updatePost = async (req: Request, res: Response, next: NextFunction) => {
+  try {
+    const user = req.user;
+    const { postId } = req.params;
+    const isAdmin = user?.role === "ADMIN";
+    if (!user) {
+      throw new Error("Your are not auhtorized!");
+    }
+    const result = await postService.updatePost(
+      user.id as string,
+      req.body,
+      postId as string,
+      isAdmin
+    );
+    res.status(200).send({
+      success: true,
+      message: "Post updated successfully",
+      data: result,
+    });
+  } catch (err) {
+    next(err);
+  }
+};
+
+// delete post
+const deletePost = async (req: Request, res: Response) => {
+  try {
+    const user = req.user;
+    const { postId } = req.params;
+    const isAdmin = user?.role === "ADMIN";
+    if (!user) {
+      throw new Error("Your are not auhtorized!");
+    }
+    const result = await postService.deletePost(
+      user.id as string,
+      postId as string,
+      isAdmin
+    );
+    res.status(200).send({
+      success: true,
+      message: "Post deleted successfully",
+      data: result,
+    });
+  } catch (err: Error | any) {
+    res.status(500).send({
+      success: false,
+      message: "Failed to update post",
+      error: err.message,
+    });
+  }
+};
+
+// get stats
+const getStats = async (req: Request, res: Response) => {
+  try {
+    const result = await postService.getStats();
+    res.status(200).send({
+      success: true,
+      message: "Post statistics retrieved successfully",
+      data: result,
+    });
+  } catch (err: Error | any) {
+    res.status(500).send({
+      success: false,
+      message: "Failed to retrieve post statistics",
+      error: err.message,
+    });
+  }
+};
 export const postController = {
   createPost,
   getAllPosts,
   getPostById,
+  getMyPosts,
+  updatePost,
+  deletePost,
+  getStats,
 };
